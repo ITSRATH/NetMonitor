@@ -71,6 +71,7 @@ class TimeChart : Control
     {
         base.OnPointerPressed(e);
         var p = e.GetPosition(this);
+        mouse = p; hover = true; InvalidateVisual(); // Touch: Antippen zeigt die Werte an dieser Stelle
         foreach (var (rect, s) in legendHits)
             if (rect.Contains(p)) { s.Visible = !s.Visible; InvalidateVisual(); }
     }
@@ -134,7 +135,9 @@ class TimeChart : Control
         {
             double x = plot.Left + (t - MinT) * (double)(cols - 1) / range;
             dc.DrawLine(vgrid, new Point(x, plot.Top), new Point(x, plot.Bottom));
-            Skin.Draw(dc, new DateTime(t).ToString(fmt), 11, Skin.Faint, x - 50, axisY, FontWeight.Normal, 100, TextAlignment.Center);
+            // Beschriftung am Rand nicht abschneiden (schmale Diagramme auf dem Handy)
+            double tx = Math.Max(0, Math.Min(x - 50, W - 100));
+            Skin.Draw(dc, new DateTime(t).ToString(fmt), 11, Skin.Faint, tx, axisY, FontWeight.Normal, 100, TextAlignment.Center);
         }
 
         // Speedtest-Zeiträume
@@ -293,6 +296,7 @@ class DayTimeline : Control
     Point mouse;
     bool hover;
     const double RowH = 30, HeadH = 24, LabelW = 96;
+    public int HourStep = 3; // Abstand der Uhrzeit-Beschriftung (schmale Bildschirme: 6)
 
     protected override Size MeasureOverride(Size availableSize) =>
         new(double.IsInfinity(availableSize.Width) ? 600 : availableSize.Width, HeadH + Math.Max(1, Rows.Count) * RowH + 6);
@@ -303,7 +307,8 @@ class DayTimeline : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        var inc = HitTest(e.GetPosition(this));
+        mouse = e.GetPosition(this); hover = true; InvalidateVisual();
+        var inc = HitTest(mouse);
         if (inc != null) IncidentClicked?.Invoke(inc);
     }
 
@@ -322,7 +327,7 @@ class DayTimeline : Control
         double x0 = LabelW, w = W - x0 - 10;
         if (w < 50) return;
         var grid = Skin.Pen(Skin.A(Skin.Grid, 160), 1, false, Skin.Dotted);
-        for (int h = 0; h <= 24; h += 3)
+        for (int h = 0; h <= 24; h += HourStep)
         {
             double x = x0 + w * h / 24;
             Skin.TextIn(dc, h.ToString("00") + ":00", 11, Skin.Faint, new Rect(x - 30, 0, 60, HeadH), FontWeight.Normal, TextAlignment.Center);
@@ -458,6 +463,7 @@ class SpeedHistory : Control
 
     protected override void OnPointerMoved(PointerEventArgs e) { mouse = e.GetPosition(this); hover = true; InvalidateVisual(); base.OnPointerMoved(e); }
     protected override void OnPointerExited(PointerEventArgs e) { hover = false; InvalidateVisual(); base.OnPointerExited(e); }
+    protected override void OnPointerPressed(PointerPressedEventArgs e) { mouse = e.GetPosition(this); hover = true; InvalidateVisual(); base.OnPointerPressed(e); }
 
     public override void Render(DrawingContext dc)
     {
@@ -501,8 +507,10 @@ class SpeedHistory : Control
                 double h = r.Up / ymax * plot.Height;
                 Skin.Round(dc, r.Suspicious ? Skin.A(Skin.Violet, 70) : Skin.Violet, new Rect(x + 1, plot.Bottom - h, bw, h), Math.Min(bw / 2, 4));
             }
-            if (list.Count <= 12 || i % Math.Max(1, list.Count / 8) == 0)
-                Skin.Draw(dc, r.Time.ToString(list.Count <= 6 ? L.DateTimeShort : "dd.MM."), 10, Skin.Faint, x - slot / 2 - 20, plot.Bottom + 6, FontWeight.Normal, slot + 40, TextAlignment.Center);
+            // Beschriftung nur so dicht, dass sie sich nicht überlappt (schmale Bildschirme)
+            int every = Math.Max(list.Count <= 12 ? 1 : Math.Max(1, list.Count / 8), (int)Math.Ceiling(44 / slot));
+            if (i % every == 0)
+                Skin.Draw(dc, r.Time.ToString(list.Count <= 6 && slot >= 84 ? L.DateTimeShort : "dd.MM."), 10, Skin.Faint, x - slot / 2 - 20, plot.Bottom + 6, FontWeight.Normal, slot + 40, TextAlignment.Center);
             hits.Add((area, r));
         }
         void TariffLine(double v, Color c, string label)

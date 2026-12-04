@@ -1,6 +1,6 @@
 # NetMonitor
 
-**Continuous ping, packet-loss and speed monitor for Windows, Linux and macOS** – watch your internet connection, your router and your game server side by side, find out *where* packet loss really happens and check whether you get the speed you pay for.
+**Continuous ping, packet-loss and speed monitor for Windows, Linux, macOS and Android** – watch your internet connection, your router and your game server side by side, find out *where* packet loss really happens and check whether you get the speed you pay for.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -15,6 +15,7 @@
 - 🔌 **LAN or Wi-Fi?** – connection type, Wi-Fi signal and LAN link speed at a glance
 - 🗂️ **History** of every scan, CSV export, English / German, dark UI – no administrator rights needed
 - 💻 **Windows, Linux and macOS** – same features and same data format on all three (macOS is experimental, see [below](#macos))
+- 📱 **Android phones and tablets** – touch UI with the same monitoring, history and speed test (a few desktop features are not possible on Android, see [below](#android))
 
 ## Features
 
@@ -77,6 +78,7 @@ Manual speed test with three providers:
 | Windows 10 / 11 | `NetMonitor-<version>.zip` |
 | Linux (x64 / ARM64) | `NetMonitor-<version>-linux-x64.tar.gz` / `-linux-arm64.tar.gz` |
 | macOS 14+ (Apple Silicon / Intel) | `NetMonitor-<version>-macos-apple-silicon.dmg` / `-macos-intel.dmg` |
+| Android 8.0+ (phones & tablets) | Google Play, or `NetMonitor-<version>-android.apk` |
 
 ### Windows
 
@@ -127,6 +129,18 @@ xattr -dr com.apple.quarantine /Applications/NetMonitor.app
 ```
 
 Requires macOS 14 (Sonoma) or newer. No administrator rights needed; Wi-Fi details come from `system_profiler` (recent macOS versions may hide the network name).
+
+### Android
+
+Install from Google Play or sideload the `.apk` from the releases. Phones and tablets, portrait and landscape, Android 8.0 or newer. Permissions: internet and network / Wi-Fi state only – no location, so the Wi-Fi name is not shown.
+
+Not available on Android, because the system does not allow it:
+
+- **Game server detection** – apps cannot see other apps' connections; enter the server address yourself.
+- **Speedtest.net** – downloaded programs cannot be run; the button opens Ookla's Speedtest app instead. Cloudflare and the official test work as on the desktop.
+- **Background measuring** – NetMonitor measures while the app is open and keeps the screen on.
+
+Details, build and Play Store publishing: [`android/README.md`](android/README.md). Privacy policy: [`PRIVACY.md`](PRIVACY.md).
 
 ## Usage
 
@@ -181,7 +195,9 @@ cross/build/build-linux.sh linux-x64      # → dist/NetMonitor-<version>-linux-
 cross/build/build-macos.sh osx-arm64      # → dist/NetMonitor-<version>-macos-apple-silicon.dmg (on a Mac)
 ```
 
-**GitHub Actions** (`.github/workflows/release.yml`) builds all packages for Windows, Linux and macOS. Run it manually under *Actions → Release* to get the packages as artifacts, or push a tag such as `v1.3.0` to publish them as a GitHub release.
+The Android version lives in `android/` – see [`android/README.md`](android/README.md) for building, signing and publishing.
+
+**GitHub Actions** (`.github/workflows/release.yml`) builds all packages for Windows, Linux, macOS and Android (signed for Google Play when the signing secrets are set). Run it manually under *Actions → Release* to get the packages as artifacts, or push a tag such as `v1.3.0` to publish them as a GitHub release.
 
 ## Project structure
 
@@ -204,6 +220,10 @@ cross/                Linux & macOS version (.NET 10, Avalonia)
   UI/                 theme, controls, charts, windows and dialogs
   packaging/          icons, Linux install scripts, macOS Info.plist
   build/              build-linux.sh, build-macos.sh
+android/              Android version (phones & tablets), reuses cross/Core and the cross/UI controls
+  Mobile/             touch UI: shell with bottom navigation, monitor, history, speed test
+  Platform/           activity, router / connection detection, keep screen on
+  store/              Play Store texts, icon, feature graphic, screenshots
 .github/workflows/    release build for all platforms
 ```
 
@@ -225,7 +245,7 @@ The Ookla Speedtest CLI is proprietary software by Ookla. It is **not** part of 
 - Live-Dashboard mit Sparklines, Paketleiste und Verfügbarkeitsring
 - Verlauf aller Messungen mit Paketverlust-Analyse: Tagesübersicht, Ursachen-Einschätzung, Serien-Zusammenfassung
 - Automatische Spielserver-Erkennung (Windows: einmalig Adminrechte; Linux/macOS: ohne Root; Anti-Cheat-unbedenklich)
-- Läuft auf **Windows, Linux und macOS**
+- Läuft auf **Windows, Linux, macOS und Android** (Handy & Tablet; unter Android ohne Spielserver-Erkennung, ohne Ookla-CLI und nur bei geöffneter App – Details in [`android/README.md`](android/README.md))
 - Speedtest per **Cloudflare**, **Speedtest.net** (Ookla CLI, wird auf Wunsch automatisch geladen) oder **offizieller Messung** (Breitbandmessung der Bundesnetzagentur, RTR-Netztest, networktest.ch, checkmynet.lu)
 - Vergleich mit deinem **gebuchten Tarif**, unplausible Messungen werden erkannt und markiert
 - Anzeige **LAN oder WLAN** inkl. Signalstärke – offizielle Messungen bitte per LAN-Kabel

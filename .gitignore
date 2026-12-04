@@ -5,6 +5,10 @@ dist/
 bin/
 obj/
 
+# Android signing keys – never commit
+*.keystore
+*.jks
+
 # Local data when NETMONITOR_HOME points into the repository
 Verlauf/
 settings.txt

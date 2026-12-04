@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="NetMonitorTheme" parent="@style/Theme.AppCompat.NoActionBar">
+    <item name="android:windowBackground">@color/nm_bg</item>
+    <item name="android:statusBarColor">@color/nm_bg</item>
+    <item name="android:navigationBarColor">@color/nm_bg</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowSplashScreenBackground">@color/nm_bg</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+    <item name="android:windowSplashScreenIconBackgroundColor">@color/nm_accent</item>
+  </style>
+</resources>

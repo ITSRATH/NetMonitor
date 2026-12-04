@@ -63,6 +63,8 @@ class PillButton : Control
     protected override void OnPointerEntered(PointerEventArgs e) { hover = true; InvalidateVisual(); base.OnPointerEntered(e); }
     protected override void OnPointerExited(PointerEventArgs e) { hover = down = false; InvalidateVisual(); base.OnPointerExited(e); }
     protected override void OnPointerPressed(PointerPressedEventArgs e) { down = true; InvalidateVisual(); e.Handled = true; base.OnPointerPressed(e); }
+    // Touch: Wird aus dem Antippen ein Wischen (Bildlauf), übernimmt die Liste den Zeiger – dann kein Klick.
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { down = false; InvalidateVisual(); base.OnPointerCaptureLost(e); }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
@@ -361,6 +363,14 @@ class Table : Control
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
+        if (touchStart is { } start)
+        {
+            double dy = e.GetPosition(this).Y - start.Y;
+            if (!touchDragging && Math.Abs(dy) > 10) touchDragging = true;
+            if (touchDragging && MaxScroll > 0) { scroll = Math.Clamp(touchScroll - dy, 0, MaxScroll); InvalidateVisual(); e.Handled = true; }
+            base.OnPointerMoved(e);
+            return;
+        }
         int r = RowAt(e.GetPosition(this));
         if (r != hoverRow) { hoverRow = r; InvalidateVisual(); ToolTip.SetTip(this, r >= 0 ? Rows[r].Tooltip : null); }
         base.OnPointerMoved(e);
@@ -371,15 +381,48 @@ class Table : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        if (e.Pointer.Type == PointerType.Touch)
+        {
+            // Touch: Auswahl erst beim Loslassen, damit Wischen die Liste (bzw. die Seite) scrollt
+            touchStart = e.GetPosition(this);
+            touchScroll = scroll;
+            touchDragging = false;
+            if (MaxScroll > 0) { e.Pointer.Capture(this); e.Handled = true; }
+            return;
+        }
         int r = RowAt(e.GetPosition(this));
         if (r < 0) return;
         if (e.ClickCount == 2) { RowDoubleClicked?.Invoke(this, r); return; }
         bool multi = MultiSelect && (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta));
-        if (multi) { if (!Selected.Remove(r)) Selected.Add(r); }
+        Select(r, multi);
+    }
+
+    Point? touchStart;
+    double touchScroll;
+    bool touchDragging;
+
+    void Select(int r, bool toggle)
+    {
+        if (toggle) { if (!Selected.Remove(r)) Selected.Add(r); }
         else { Selected.Clear(); Selected.Add(r); }
         InvalidateVisual();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (touchStart is not { } start) return;
+        touchStart = null;
+        e.Pointer.Capture(null);
+        if (touchDragging) return;
+        var p = e.GetPosition(this);
+        if (Math.Abs(p.Y - start.Y) > 10 || Math.Abs(p.X - start.X) > 10) return;
+        int r = RowAt(p);
+        if (r >= 0) Select(r, MultiSelect); // Touch: in Mehrfachauswahl-Listen schaltet Antippen die Zeile um
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e) { touchStart = null; base.OnPointerCaptureLost(e); }
 
     public override void Render(DrawingContext dc)
     {
